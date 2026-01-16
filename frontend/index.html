@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Clinic Queue - Patient</title>
+  
+  <!-- existing water.css -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/water.css@2/out/water.css">
+
+  <!-- add our custom css here -->
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<h2>Clinic Queue - Patient</h2>
+
+<div class="container">
+  <button id="joinBtn">Get Token</button>
+  <p id="info" class="info"></p>
+</div>
+
+<script>
+const API = "http://127.0.0.1:8000";
+
+let token = null;
+let evt = null;
+
+document.getElementById("joinBtn").onclick = async () => {
+  const res = await fetch(API + "/join", { method: "POST" });
+  const data = await res.json();
+  token = data.token;
+  document.getElementById("info").innerText = "Your token: " + token + "\nWaiting for updates...";
+  startSSE();
+};
+
+function startSSE() {
+  evt = new EventSource(API + "/events");
+  evt.onmessage = (e) => {
+    const data = JSON.parse(e.data.replace(/'/g, '"'));
+    if (!token) return;
+    const ahead = data.queue.indexOf(token);
+    document.getElementById("info").innerText =
+      "Your token: " + token + "\nPeople ahead: " + (ahead >= 0 ? ahead : 0);
+  };
+}
+</script>
+
+</body>
+</html>

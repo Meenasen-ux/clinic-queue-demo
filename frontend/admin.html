@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Clinic Queue - Admin</title>
+
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/water.css@2/out/water.css">
+  <link rel="stylesheet" href="style.css">
+  
+  <style>
+    #loginBox {
+      display: inline-block;
+      text-align: center;
+      margin-top: 40px;
+    }
+    #errorMsg {
+      color: red;
+      margin-top: 10px;
+      display: none;
+    }
+    #adminPanel {
+      display: none;
+    }
+    ul { list-style: none; padding: 0; }
+    li { margin: 6px 0; }
+    .delBtn {
+      padding: 2px 6px;
+      background: #e74c3c;
+      color: white;
+      border: none;
+      cursor: pointer;
+      margin-left: 10px;
+    }
+  </style>
+</head>
+<body>
+
+<h2>Clinic Queue - Admin Panel</h2>
+
+<!-- LOGIN FORM -->
+<div id="loginBox">
+  <input id="userField" placeholder="Username" />
+  <br><br>
+  <input id="passField" type="password" placeholder="Password" />
+  <br><br>
+  <button id="loginBtn">Login</button>
+  <p id="errorMsg">Invalid credentials</p>
+</div>
+
+<!-- ADMIN PANEL AFTER LOGIN -->
+<div id="adminPanel" class="container">
+  
+  <h3>Add Doctor</h3>
+  <input id="docName" placeholder="Doctor Name" />
+  <button id="addDocBtn">Add Doctor</button>
+  
+  <h3 style="margin-top:20px;">Doctors</h3>
+  <ul id="doctorList"></ul>
+  
+</div>
+
+<script>
+const API = "http://127.0.0.1:8000";
+
+// credentials (demo mode)
+const VALID_USER = "admin";
+const VALID_PASS = "admin123";
+
+// Login handler
+document.getElementById("loginBtn").onclick = () => {
+  const u = document.getElementById("userField").value;
+  const p = document.getElementById("passField").value;
+  
+  if (u === VALID_USER && p === VALID_PASS) {
+    document.getElementById("loginBox").style.display = "none";
+    document.getElementById("adminPanel").style.display = "block";
+    initAdmin();
+  } else {
+    document.getElementById("errorMsg").style.display = "block";
+  }
+};
+
+// Admin logic after login
+function initAdmin() {
+  loadDoctors();
+
+  document.getElementById("addDocBtn").onclick = async () => {
+    const name = document.getElementById("docName").value.trim();
+    if (!name) return alert("Enter doctor name!");
+    await fetch(API + `/doctor?name=${encodeURIComponent(name)}`, { method: "POST" });
+    document.getElementById("docName").value = "";
+    loadDoctors();
+  };
+}
+
+// Load doctor list
+async function loadDoctors() {
+  const res = await fetch(API + "/doctors");
+  const docs = await res.json();
+  const ul = document.getElementById("doctorList");
+  ul.innerHTML = "";
+
+  if (docs.length === 0) {
+    ul.innerHTML = "<li>No doctors yet</li>";
+    return;
+  }
+
+  docs.forEach(doc => {
+    const li = document.createElement("li");
+    li.innerHTML = `${doc.name} <button class="delBtn" onclick="removeDoctor(${doc.id})">X</button>`;
+    ul.appendChild(li);
+  });
+}
+
+// Remove doctor
+async function removeDoctor(id) {
+  await fetch(API + `/doctor/${id}`, { method: "DELETE" });
+  loadDoctors();
+}
+</script>
+
+</body>
+</html>
+
